@@ -42,9 +42,15 @@ os_dumps_proc_mem_info(char *out, unsigned int size)
 void *
 os_mmap(void *hint, size_t size, int prot, int flags, os_file_handle file)
 {
-    /* Just allocate memory - no actual memory mapping on bare metal */
-    if ((size_t)size == size)
-        return os_malloc((unsigned)size);
+    /* Allocate zero-initialized memory to match OS-backed mmap behavior.
+     * WASM linear memory BSS regions depend on this being zeroed
+     * before data segments are loaded on top. */
+    if ((size_t)size == size) {
+        void *ptr = os_malloc((unsigned)size);
+        if (ptr)
+            memset(ptr, 0, size);
+        return ptr;
+    }
     return NULL;
 }
 
