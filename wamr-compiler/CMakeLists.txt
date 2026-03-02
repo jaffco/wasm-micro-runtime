@@ -348,7 +348,7 @@ if (WAMR_BUILD_TARGET MATCHES "X86_.*" OR WAMR_BUILD_TARGET STREQUAL "AMD_64")
   endif()
 endif ()
 
-if (NOT MSVC)
+if (NOT MSVC AND NOT EMSCRIPTEN)
   set (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fstack-protector-strong --param ssp-buffer-size=4")
 endif()
 
