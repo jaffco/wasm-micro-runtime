@@ -66,11 +66,13 @@ typedef sem_t korp_sem;
 
 #if WASM_DISABLE_WRITE_GS_BASE == 0
 #if defined(BUILD_TARGET_X86_64) || defined(BUILD_TARGET_AMD_64)
+#ifndef __EMSCRIPTEN__
 #define os_writegsbase(base_addr)                                 \
     do {                                                          \
         uint64 __gs_value = (uint64)(uintptr_t)base_addr;         \
         asm volatile("wrgsbase %0" ::"r"(__gs_value) : "memory"); \
     } while (0)
+#endif /* __EMSCRIPTEN__ */
 #if 0
 /* _writegsbase_u64 also works, but need to add -mfsgsbase flag for gcc */
 #include <immintrin.h>
@@ -116,7 +118,7 @@ os_sigreturn();
 
 #define os_getpagesize getpagesize
 
-#if WASM_DISABLE_WAKEUP_BLOCKING_OP == 0
+#if WASM_DISABLE_WAKEUP_BLOCKING_OP == 0 && !defined(__EMSCRIPTEN__)
 #define OS_ENABLE_WAKEUP_BLOCKING_OP
 #endif
 void

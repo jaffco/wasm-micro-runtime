@@ -31,12 +31,12 @@
 extern "C" {
 #endif
 
-/* There is no need to check the WASI layout if we're using uvwasi or libc-wasi
- * is not enabled at all. When building with Emscripten, wasi/api.h already
- * provides the correct layout via its own _Static_assert checks. */
+/* There is no need to check the WASI layout if we're using uvwasi, libc-wasi
+ * is not enabled, or we're building with Emscripten (which supplies its own
+ * WASI types via <wasi/api.h> and performs its own layout assertions). */
 #if WASM_ENABLE_UVWASI != 0 || WASM_ENABLE_LIBC_WASI == 0 \
     || defined(__EMSCRIPTEN__)
-#define assert_wasi_layout(expr, message) /* nothing */
+#define assert_wasi_layout(expr, message)
 #else
 #define assert_wasi_layout(expr, message) _Static_assert(expr, message)
 #endif
@@ -52,14 +52,11 @@ assert_wasi_layout(_Alignof(int64_t) == 8, "non-wasi data layout");
 assert_wasi_layout(_Alignof(uint64_t) == 8, "non-wasi data layout");
 #endif
 
-#ifdef __EMSCRIPTEN__
-/* Emscripten 4.x provides all WASI types and macros via its sysroot
- * <wasi/api.h>.  Include it explicitly so __WASI_ESUCCESS, __WASI_CLOCK_*,
- * etc. are visible to callers, and skip WAMR's own definitions below to
- * avoid struct redefinition conflicts (Emscripten uses un-prefixed field
- * names: dev/ino/size/… instead of st_dev/st_ino/st_size/…). */
-#include <wasi/api.h>
-#else /* !__EMSCRIPTEN__ */
+/* When building with Emscripten its sysroot already provides all __wasi_*
+ * types via <wasi/api.h>.  Skip WAMR's definitions to avoid redefinition
+ * conflicts (Emscripten 4.x uses un-prefixed field names: dev/ino/size/…
+ * instead of WAMR's st_dev/st_ino/st_size/…). */
+#ifndef __EMSCRIPTEN__
 
 typedef uint32_t __wasi_size_t;
 assert_wasi_layout(_Alignof(__wasi_size_t) == 4, "non-wasi data layout");
@@ -382,9 +379,6 @@ assert_wasi_layout(
 assert_wasi_layout(sizeof(__wasi_fdstat_t) == 24, "non-wasi data layout");
 assert_wasi_layout(_Alignof(__wasi_fdstat_t) == 8, "non-wasi data layout");
 
-/* Emscripten 4.x ships wasi/api.h with un-prefixed field names (ino, size,
- * etc.).  Skip WAMR's own definition to avoid a redefinition conflict; the
- * Emscripten-provided type has the same binary layout. */
 typedef struct ALIGNED_(8) __wasi_filestat_t {
     __wasi_device_t st_dev;
     __wasi_inode_t st_ino;
@@ -617,7 +611,7 @@ typedef struct __wasi_addr_info_hints_t {
    uint8_t hints_enabled;
 } __wasi_addr_info_hints_t;
 
-#endif /* __EMSCRIPTEN__ */
+#endif /* !__EMSCRIPTEN__ */
 
 #undef assert_wasi_layout
 

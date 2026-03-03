@@ -5678,7 +5678,7 @@ fail:
 
 #if defined(BUILD_TARGET_X86_32) || defined(BUILD_TARGET_ARM)    \
     || defined(BUILD_TARGET_THUMB) || defined(BUILD_TARGET_MIPS) \
-    || defined(BUILD_TARGET_XTENSA)
+    || defined(BUILD_TARGET_XTENSA) || defined(__EMSCRIPTEN__)
 typedef void (*GenericFunctionPointer)(void);
 void
 invokeNative(GenericFunctionPointer f, uint32 *args, uint32 sz);
@@ -5931,9 +5931,11 @@ fail:
                  || defined(BUILD_TARGET_MIPS)  \
                  || defined(BUILD_TARGET_XTENSA) */
 
-#if defined(BUILD_TARGET_X86_64) || defined(BUILD_TARGET_AMD_64)            \
-    || defined(BUILD_TARGET_AARCH64) || defined(BUILD_TARGET_RISCV64_LP64D) \
-    || defined(BUILD_TARGET_RISCV64_LP64)
+#if !defined(__EMSCRIPTEN__)                                                \
+    && (defined(BUILD_TARGET_X86_64) || defined(BUILD_TARGET_AMD_64)        \
+        || defined(BUILD_TARGET_AARCH64)                                    \
+        || defined(BUILD_TARGET_RISCV64_LP64D)                              \
+        || defined(BUILD_TARGET_RISCV64_LP64))
 
 #if WASM_ENABLE_SIMD != 0
 #ifdef v128
