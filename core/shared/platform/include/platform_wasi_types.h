@@ -52,10 +52,14 @@ assert_wasi_layout(_Alignof(int64_t) == 8, "non-wasi data layout");
 assert_wasi_layout(_Alignof(uint64_t) == 8, "non-wasi data layout");
 #endif
 
-/* Emscripten 4.x ships its own WASI types via <wasi/api.h> (included
- * transitively through the Emscripten sysroot).  Skip WAMR's definitions
- * to avoid redefinition conflicts; Emscripten's types have the same ABI. */
-#ifndef __EMSCRIPTEN__
+#ifdef __EMSCRIPTEN__
+/* Emscripten 4.x provides all WASI types and macros via its sysroot
+ * <wasi/api.h>.  Include it explicitly so __WASI_ESUCCESS, __WASI_CLOCK_*,
+ * etc. are visible to callers, and skip WAMR's own definitions below to
+ * avoid struct redefinition conflicts (Emscripten uses un-prefixed field
+ * names: dev/ino/size/… instead of st_dev/st_ino/st_size/…). */
+#include <wasi/api.h>
+#else /* !__EMSCRIPTEN__ */
 
 typedef uint32_t __wasi_size_t;
 assert_wasi_layout(_Alignof(__wasi_size_t) == 4, "non-wasi data layout");
