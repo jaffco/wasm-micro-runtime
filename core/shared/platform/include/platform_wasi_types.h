@@ -32,8 +32,10 @@ extern "C" {
 #endif
 
 /* There is no need to check the WASI layout if we're using uvwasi or libc-wasi
- * is not enabled at all. */
-#if WASM_ENABLE_UVWASI != 0 || WASM_ENABLE_LIBC_WASI == 0
+ * is not enabled at all. When building with Emscripten, wasi/api.h already
+ * provides the correct layout via its own _Static_assert checks. */
+#if WASM_ENABLE_UVWASI != 0 || WASM_ENABLE_LIBC_WASI == 0 \
+    || defined(__EMSCRIPTEN__)
 #define assert_wasi_layout(expr, message) /* nothing */
 #else
 #define assert_wasi_layout(expr, message) _Static_assert(expr, message)
@@ -371,6 +373,10 @@ assert_wasi_layout(
 assert_wasi_layout(sizeof(__wasi_fdstat_t) == 24, "non-wasi data layout");
 assert_wasi_layout(_Alignof(__wasi_fdstat_t) == 8, "non-wasi data layout");
 
+/* Emscripten 4.x ships wasi/api.h with un-prefixed field names (ino, size,
+ * etc.).  Skip WAMR's own definition to avoid a redefinition conflict; the
+ * Emscripten-provided type has the same binary layout. */
+#ifndef __EMSCRIPTEN__
 typedef struct ALIGNED_(8) __wasi_filestat_t {
     __wasi_device_t st_dev;
     __wasi_inode_t st_ino;
@@ -381,6 +387,7 @@ typedef struct ALIGNED_(8) __wasi_filestat_t {
     __wasi_timestamp_t st_mtim;
     __wasi_timestamp_t st_ctim;
 } __wasi_filestat_t;
+#endif /* __EMSCRIPTEN__ */
 assert_wasi_layout(offsetof(__wasi_filestat_t, st_dev) == 0, "non-wasi data layout");
 assert_wasi_layout(offsetof(__wasi_filestat_t, st_ino) == 8, "non-wasi data layout");
 assert_wasi_layout(
