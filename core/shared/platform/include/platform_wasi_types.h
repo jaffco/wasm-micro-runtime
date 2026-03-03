@@ -52,6 +52,11 @@ assert_wasi_layout(_Alignof(int64_t) == 8, "non-wasi data layout");
 assert_wasi_layout(_Alignof(uint64_t) == 8, "non-wasi data layout");
 #endif
 
+/* Emscripten 4.x ships its own WASI types via <wasi/api.h> (included
+ * transitively through the Emscripten sysroot).  Skip WAMR's definitions
+ * to avoid redefinition conflicts; Emscripten's types have the same ABI. */
+#ifndef __EMSCRIPTEN__
+
 typedef uint32_t __wasi_size_t;
 assert_wasi_layout(_Alignof(__wasi_size_t) == 4, "non-wasi data layout");
 
@@ -376,7 +381,6 @@ assert_wasi_layout(_Alignof(__wasi_fdstat_t) == 8, "non-wasi data layout");
 /* Emscripten 4.x ships wasi/api.h with un-prefixed field names (ino, size,
  * etc.).  Skip WAMR's own definition to avoid a redefinition conflict; the
  * Emscripten-provided type has the same binary layout. */
-#ifndef __EMSCRIPTEN__
 typedef struct ALIGNED_(8) __wasi_filestat_t {
     __wasi_device_t st_dev;
     __wasi_inode_t st_ino;
@@ -387,7 +391,6 @@ typedef struct ALIGNED_(8) __wasi_filestat_t {
     __wasi_timestamp_t st_mtim;
     __wasi_timestamp_t st_ctim;
 } __wasi_filestat_t;
-#endif /* __EMSCRIPTEN__ */
 assert_wasi_layout(offsetof(__wasi_filestat_t, st_dev) == 0, "non-wasi data layout");
 assert_wasi_layout(offsetof(__wasi_filestat_t, st_ino) == 8, "non-wasi data layout");
 assert_wasi_layout(
@@ -609,6 +612,8 @@ typedef struct __wasi_addr_info_hints_t {
    // this is to workaround lack of optional parameters
    uint8_t hints_enabled;
 } __wasi_addr_info_hints_t;
+
+#endif /* __EMSCRIPTEN__ */
 
 #undef assert_wasi_layout
 
